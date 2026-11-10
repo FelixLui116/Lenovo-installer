@@ -1,0 +1,5 @@
+.codex/
+node_modules/
+*.tar.gz
+*.tar
+*.log
