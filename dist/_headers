@@ -14,3 +14,10 @@
   Content-Disposition: attachment; filename="Commercial_Vantage_EXE.zip"
 /SHA256SUMS.txt
   Cache-Control: no-cache
+/Install_Commercial_Vantage.ps1
+  Content-Type: application/octet-stream
+  Content-Disposition: attachment; filename="Install_Commercial_Vantage.ps1"
+  X-Content-Type-Options: nosniff
+/Commercial_Vantage_PowerShell.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="Commercial_Vantage_PowerShell.zip"
