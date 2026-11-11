@@ -9,6 +9,7 @@ using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -16,8 +17,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Commercial Vantage 安裝啟動器")]
 [assembly: AssemblyDescription("Downloads the official Lenovo package and runs Install -Vantage.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
 
 internal static class Program
@@ -36,7 +37,7 @@ internal static class Program
             if (args.Length == 2 && args[0] == "--check")
             {
                 string root = PackageManager.DownloadsFolder();
-                string package = Path.Combine(root, PackageManager.PackageName);
+                string package = Path.Combine(root, PackageManager.TestPackageName);
                 PackageManager.ValidatePackage(package);
                 File.WriteAllText(args[1], "PASS: package files and trusted Lenovo signature verified.\r\n" + package + "\r\nCommand: VantageInstaller.exe Install -Vantage\r\nInstallation was NOT started.");
                 return 0;
@@ -155,7 +156,22 @@ internal sealed class LauncherForm : Form
             Directory.CreateDirectory(downloads);
             logPath = Path.Combine(downloads, "CommercialVantage-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
             IProgress<Update> updates = new Progress<Update>(Display);
-            string package = await Task.Run(() => PackageManager.PrepareAsync(downloads, updates, cancellation.Token));
+            Display(new Update("正在查詢 Lenovo 官方版本…", -1));
+            PackageSource source;
+            try
+            {
+                source = await Task.Run(() => PackageSource.Discover(cancellation.Token));
+            }
+            catch (Exception ex)
+            {
+                cancellation.Token.ThrowIfCancellationRequested();
+                if (!(ex is WebException || ex is IOException || ex is InvalidDataException)) throw;
+                Display(new Update("無法確認官方最新版本：" + ex.Message, 0));
+                source = PromptForPackage();
+                if (source == null) throw new OperationCanceledException();
+            }
+            Display(new Update("選用套件：" + source.Name, -1));
+            string package = await Task.Run(() => PackageManager.PrepareAsync(downloads, source, updates, cancellation.Token));
             cancellation.Token.ThrowIfCancellationRequested();
             installing = true;
             action.Enabled = false;
@@ -172,8 +188,21 @@ internal sealed class LauncherForm : Form
                 await Task.Run(() => process.WaitForExit());
                 code = process.ExitCode;
             }
-            if (code == 0) Display(new Update("安裝程式已完成。", 100));
-            else if (code == 3010 || code == 1641) Display(new Update("安裝程式已完成；請重新啟動 Windows。", 100));
+            if (code == 0)
+            {
+                Display(new Update("安裝完成，正在開啟 Commercial Vantage…", 100));
+                try
+                {
+                    await CommercialVantageApp.OpenAsync();
+                    Display(new Update("已開啟 Commercial Vantage。", 100));
+                }
+                catch (COMException ex)
+                {
+                    Display(new Update("安裝完成。請從「開始」開啟 Commercial Vantage。", 100));
+                    history.AppendText("App 啟動代碼：0x" + ex.ErrorCode.ToString("X8") + Environment.NewLine);
+                }
+            }
+            else if (code == 3010 || code == 1641) Display(new Update("安裝完成。請重新啟動 Windows 後開啟 App。", 100));
             else throw new IOException("Lenovo 安裝程式回傳代碼 " + code + "。請查看安裝視窗及記錄。");
         }
         catch (OperationCanceledException) { Display(new Update("已取消準備作業，未啟動安裝。", 0)); }
@@ -192,13 +221,154 @@ internal sealed class LauncherForm : Form
             if (closeAfterCancel) Close();
         }
     }
+
+    private PackageSource PromptForPackage()
+    {
+        using (Form dialog = new Form())
+        {
+            dialog.Text = "選擇 Lenovo 官方 ZIP";
+            dialog.Font = Font;
+            dialog.ClientSize = new Size(600, 208);
+            dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+            dialog.StartPosition = FormStartPosition.CenterParent;
+            dialog.MinimizeBox = false;
+            dialog.MaximizeBox = false;
+            var instructions = new Label { Text = "請開啟 Lenovo 官網，複製版本項目的 ZIP 連結，再貼到下方。", Location = new Point(20, 18), Size = new Size(560, 28) };
+            var link = new LinkLabel { Text = "開啟 Lenovo 官方版本頁面", Location = new Point(20, 52), AutoSize = true };
+            link.LinkClicked += delegate
+            {
+                try { Process.Start(new ProcessStartInfo(PackageSource.PageUrl) { UseShellExecute = true }); }
+                catch (Win32Exception ex) { MessageBox.Show(dialog, PackageSource.PageUrl + Environment.NewLine + ex.Message, dialog.Text); }
+            };
+            var input = new TextBox { Location = new Point(20, 84), Width = 560, AccessibleName = "Lenovo 官方 ZIP 連結" };
+            var error = new Label { Location = new Point(20, 116), Size = new Size(560, 46), ForeColor = Color.DarkRed };
+            var accept = new Button { Text = "繼續", Location = new Point(384, 164), Size = new Size(92, 32) };
+            var cancel = new Button { Text = "取消", Location = new Point(488, 164), Size = new Size(92, 32), DialogResult = DialogResult.Cancel };
+            PackageSource selected = null;
+            accept.Click += delegate
+            {
+                if (!PackageSource.TryParse(input.Text.Trim(), out selected))
+                {
+                    error.Text = "請貼上 download.lenovo.com 的 Commercial Vantage 官方 ZIP 連結。";
+                    input.Focus();
+                    return;
+                }
+                dialog.DialogResult = DialogResult.OK;
+            };
+            dialog.AcceptButton = accept;
+            dialog.CancelButton = cancel;
+            dialog.Controls.AddRange(new Control[] { instructions, link, input, error, accept, cancel });
+            dialog.ActiveControl = input;
+            return dialog.ShowDialog(this) == DialogResult.OK ? selected : null;
+        }
+    }
+}
+
+internal sealed class PackageSource
+{
+    public const string PageUrl = "https://support.lenovo.com/us/en/solutions/hf003321";
+    private const string PackagePath = "/pccbbs/thinkvantage_en/metroapps/Vantage/";
+    private const string FilePattern = @"(?<name>LenovoCommercialVantage_(?<version>\d+\.\d+\.\d+\.\d+)\.(?<build>\d{14}))\.zip";
+    public Uri Url { get; private set; }
+    public string Name { get; private set; }
+    private Version Version { get; set; }
+    private string Build { get; set; }
+
+    public static bool TryParse(string address, out PackageSource source)
+    {
+        source = null;
+        Uri uri;
+        if (!Uri.TryCreate(address, UriKind.Absolute, out uri) || uri.Scheme != Uri.UriSchemeHttps ||
+            uri.IdnHost != "download.lenovo.com" || uri.Port != 443 || uri.UserInfo.Length != 0 ||
+            uri.Query.Length != 0 || uri.Fragment.Length != 0) return false;
+        Match match = Regex.Match(uri.AbsolutePath, "^" + PackagePath + FilePattern + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Version version;
+        if (!match.Success || !Version.TryParse(match.Groups["version"].Value, out version)) return false;
+        source = new PackageSource { Url = uri, Name = match.Groups["name"].Value, Version = version, Build = match.Groups["build"].Value };
+        return true;
+    }
+
+    internal static PackageSource FindLatest(string html)
+    {
+        string decoded = WebUtility.HtmlDecode(html).Replace(@"\/", "/");
+        string pattern = @"https://download\.lenovo\.com" + PackagePath + FilePattern + @"(?=[\s'""<>\\]|$)";
+        PackageSource latest = null;
+        foreach (Match match in Regex.Matches(decoded, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+        {
+            PackageSource candidate;
+            if (!TryParse(match.Value, out candidate)) continue;
+            if (latest == null || candidate.Version > latest.Version ||
+                (candidate.Version == latest.Version && String.CompareOrdinal(candidate.Build, latest.Build) > 0)) latest = candidate;
+        }
+        if (latest == null) throw new InvalidDataException("官方頁面未提供可讀取的套件連結。");
+        return latest;
+    }
+
+    public static PackageSource Discover(CancellationToken token)
+    {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(PageUrl);
+        request.AllowAutoRedirect = false;
+        request.Timeout = 15000;
+        request.ReadWriteTimeout = 15000;
+        request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+        request.UserAgent = "CommercialVantageLauncher/1.1";
+        if (request.Proxy != null) request.Proxy.Credentials = CredentialCache.DefaultNetworkCredentials;
+        using (token.Register(request.Abort))
+        using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+        {
+            if (response.StatusCode != HttpStatusCode.OK) throw new IOException("官方頁面回傳 HTTP " + (int)response.StatusCode + "。");
+            using (StreamReader reader = new StreamReader(response.GetResponseStream()))
+            {
+                var html = new System.Text.StringBuilder();
+                var buffer = new char[8192];
+                int read;
+                while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    html.Append(buffer, 0, read);
+                    if (html.Length > 8 * 1024 * 1024) throw new InvalidDataException("官方頁面超出可讀取的大小。");
+                }
+                return FindLatest(html.ToString());
+            }
+        }
+    }
+}
+
+internal static class CommercialVantageApp
+{
+    private const string AppId = "E046963F.LenovoSettingsforEnterprise_k1h2ywk1493x8!App";
+
+    [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IApplicationActivationManager
+    {
+        [PreserveSig]
+        int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
+            [MarshalAs(UnmanagedType.LPWStr)] string arguments, uint options, out uint processId);
+    }
+
+    public static async Task OpenAsync()
+    {
+        Type type = Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"), true);
+        var manager = (IApplicationActivationManager)Activator.CreateInstance(type);
+        try
+        {
+            for (int attempt = 0; ; attempt++)
+            {
+                uint processId;
+                int result = manager.ActivateApplication(AppId, null, 2, out processId);
+                if (result >= 0) return;
+                if (attempt == 7) throw new COMException("無法開啟 Commercial Vantage。", result);
+                await Task.Delay(2000);
+            }
+        }
+        finally { Marshal.ReleaseComObject(manager); }
+    }
 }
 
 internal static class PackageManager
 {
-    public const string PackageName = "LenovoCommercialVantage_20.2606.24.0.20260917014203";
-    public const string SourceUrl = "https://download.lenovo.com/pccbbs/thinkvantage_en/metroapps/Vantage/" + PackageName + ".zip";
-    public const long ZipBytes = 656868862;
+    internal const string TestPackageName = "LenovoCommercialVantage_20.2606.24.0.20260917014203";
 
     [DllImport("shell32.dll")]
     private static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
@@ -248,31 +418,34 @@ internal static class PackageManager
         Signature.VerifyLenovo(installer);
     }
 
-    public static async Task<string> PrepareAsync(string downloads, IProgress<Update> progress, CancellationToken token)
+    public static async Task<string> PrepareAsync(string downloads, PackageSource source, IProgress<Update> progress, CancellationToken token)
     {
-        string target = Inside(downloads, PackageName);
+        string packageName = source.Name;
+        string target = Inside(downloads, packageName);
         progress.Report(new Update("正在檢查「下載」資料夾內的套件…", -1));
         try { ValidatePackage(target); progress.Report(new Update("已找到完整套件，Lenovo 安裝程式簽章有效。", 100)); return target; }
         catch (Exception ex)
         {
-            if (!(ex is IOException || ex is System.Security.Cryptography.CryptographicException || ex is InvalidOperationException || ex is ArgumentException)) throw;
+            if (!(ex is IOException || ex is InvalidDataException || ex is System.Security.Cryptography.CryptographicException || ex is InvalidOperationException || ex is ArgumentException)) throw;
             progress.Report(new Update("需要準備完整官方套件。", -1));
         }
         token.ThrowIfCancellationRequested();
-        string zip = Inside(downloads, PackageName + ".zip");
+        string zip = Inside(downloads, packageName + ".zip");
         bool cached = false;
-        if (File.Exists(zip) && new FileInfo(zip).Length == ZipBytes)
+        if (File.Exists(zip))
         {
             try { using (ZipArchive archive = ZipFile.OpenRead(zip)) { cached = archive.GetEntry("VantageInstaller.exe") != null; } }
             catch (InvalidDataException) { }
         }
         if (!cached)
         {
-            string partial = Inside(downloads, PackageName + "." + Guid.NewGuid().ToString("N") + ".partial");
+            string partial = Inside(downloads, packageName + "." + Guid.NewGuid().ToString("N") + ".partial");
             try
             {
-                await DownloadAsync(partial, progress, token);
-                if (File.Exists(zip)) File.Move(zip, Inside(downloads, PackageName + ".previous-" + Guid.NewGuid().ToString("N") + ".zip"));
+                await DownloadAsync(source.Url, partial, progress, token);
+                using (ZipArchive archive = ZipFile.OpenRead(partial))
+                    if (archive.GetEntry("VantageInstaller.exe") == null) throw new InvalidDataException("下載的 ZIP 缺少 Lenovo 安裝程式。");
+                if (File.Exists(zip)) File.Move(zip, Inside(downloads, packageName + ".previous-" + Guid.NewGuid().ToString("N") + ".zip"));
                 File.Move(partial, zip);
             }
             finally { if (File.Exists(partial)) File.Delete(partial); }
@@ -290,7 +463,7 @@ internal static class PackageManager
             // Both move targets are canonical children of the user's Downloads folder.
             if (Directory.Exists(target))
             {
-                string backup = Inside(downloads, PackageName + ".backup-" + Guid.NewGuid().ToString("N"));
+                string backup = Inside(downloads, packageName + ".backup-" + Guid.NewGuid().ToString("N"));
                 Directory.Move(target, backup);
                 progress.Report(new Update("原有不完整套件已保留為備份資料夾。", -1));
                 try { Directory.Move(stage, target); }
@@ -310,11 +483,13 @@ internal static class PackageManager
         }
     }
 
-    private static async Task DownloadAsync(string destination, IProgress<Update> progress, CancellationToken token)
+    private static async Task DownloadAsync(Uri url, string destination, IProgress<Update> progress, CancellationToken token)
     {
-        progress.Report(new Update("正在下載 Lenovo 官方套件（約 626 MB）…", 0));
+        const string message = "正在下載 Lenovo 官方套件…";
+        const long maximumZipBytes = 4L * 1024 * 1024 * 1024;
+        progress.Report(new Update(message, -1));
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(SourceUrl);
+        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
         request.AllowAutoRedirect = false;
         request.Timeout = 30000;
         request.ReadWriteTimeout = 60000;
@@ -327,7 +502,8 @@ internal static class PackageManager
                 using (HttpWebResponse response = (HttpWebResponse)await request.GetResponseAsync())
                 {
                     if (response.StatusCode != HttpStatusCode.OK) throw new IOException("下載伺服器未回傳 ZIP（HTTP " + (int)response.StatusCode + "）。");
-                    if (response.ContentLength >= 0 && response.ContentLength != ZipBytes) throw new InvalidDataException("下載回應大小與指定版本不符，可能受到網路篩選或掃描影響。");
+                    long length = response.ContentLength;
+                    if (length == 0 || length > maximumZipBytes) throw new InvalidDataException("下載回應大小不符合套件格式。");
                     using (Stream source = response.GetResponseStream())
                     using (FileStream output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
                     {
@@ -338,11 +514,11 @@ internal static class PackageManager
                         {
                             await output.WriteAsync(buffer, 0, count, token);
                             written += count;
-                            if (written > ZipBytes) throw new InvalidDataException("下載檔案大小超出指定版本。");
-                            int percent = (int)(written * 100 / ZipBytes);
-                            if (percent != previous) { progress.Report(new Update("正在下載 Lenovo 官方套件（約 626 MB）…", percent)); previous = percent; }
+                            if (written > maximumZipBytes || (length > 0 && written > length)) throw new InvalidDataException("下載檔案大小超出預期。");
+                            int percent = length > 0 ? (int)(written * 100 / length) : -1;
+                            if (percent != previous) { progress.Report(new Update(message, percent)); previous = percent; }
                         }
-                        if (written != ZipBytes) throw new InvalidDataException("下載未完成，請確認網路後重新執行。");
+                        if (written == 0 || (length > 0 && written != length)) throw new InvalidDataException("下載未完成，請確認網路後重新執行。");
                     }
                 }
             }
@@ -460,8 +636,19 @@ internal static class LauncherChecks
             try { PackageManager.ValidatePackage(output); } catch (InvalidDataException) { rejected = true; }
             if (!rejected) throw new Exception("Incomplete package was accepted");
             results.Add("PASS: Incomplete package rejected.");
-            string officialZip = Path.Combine(PackageManager.DownloadsFolder(), PackageManager.PackageName + ".zip");
-            if (File.Exists(officialZip) && new FileInfo(officialZip).Length == PackageManager.ZipBytes)
+            const string prefix = "https://download.lenovo.com/pccbbs/thinkvantage_en/metroapps/Vantage/LenovoCommercialVantage_";
+            string oldUrl = prefix + "20.9.1.0.20260917014203.zip";
+            string newestUrl = prefix + "20.10.1.0.20261110000000.zip";
+            string html = "<a href=\"" + newestUrl + "\">new</a><a href=\"" + oldUrl + "\">old</a>";
+            if (PackageSource.FindLatest(html).Url.AbsoluteUri != newestUrl) throw new Exception("Newest official package was not selected");
+            PackageSource candidate;
+            if (PackageSource.TryParse(newestUrl.Replace("download.lenovo.com", "download.lenovo.com.example.test"), out candidate)) throw new Exception("Non-Lenovo source accepted");
+            rejected = false;
+            try { PackageSource.FindLatest("<html>Access Denied</html>"); } catch (InvalidDataException) { rejected = true; }
+            if (!rejected) throw new Exception("Unavailable page selected a package");
+            results.Add("PASS: Latest numeric version selected; foreign URL and unavailable official page rejected.");
+            string officialZip = Path.Combine(PackageManager.DownloadsFolder(), PackageManager.TestPackageName + ".zip");
+            if (File.Exists(officialZip))
             {
                 string officialOutput = Path.Combine(root, "official-package");
                 Directory.CreateDirectory(officialOutput);

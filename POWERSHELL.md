@@ -22,5 +22,5 @@ An app activation request does not itself prove the app's UI opened successfully
 without changing the successful installation result. Reboot-required codes 3010/1641 defer opening
 until after restart. Installer failures do not launch the app.
 
-The old C# EXE and BAT remain downloadable for compatibility and are labelled fixed-version legacy
-tools on the website. They do not inherit the new PowerShell behavior.
+The C# launcher provides the same install and app activation flow with a graphical ZIP URL prompt.
+The batch file remains a fixed-version tool.
