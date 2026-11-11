@@ -17,8 +17,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Commercial Vantage 安裝啟動器")]
 [assembly: AssemblyDescription("Downloads the official Lenovo package and runs Install -Vantage.")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
 
 internal static class Program
@@ -157,19 +157,7 @@ internal sealed class LauncherForm : Form
             logPath = Path.Combine(downloads, "CommercialVantage-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
             IProgress<Update> updates = new Progress<Update>(Display);
             Display(new Update("正在查詢 Lenovo 官方版本…", -1));
-            PackageSource source;
-            try
-            {
-                source = await Task.Run(() => PackageSource.Discover(cancellation.Token));
-            }
-            catch (Exception ex)
-            {
-                cancellation.Token.ThrowIfCancellationRequested();
-                if (!(ex is WebException || ex is IOException || ex is InvalidDataException)) throw;
-                Display(new Update("無法確認官方最新版本：" + ex.Message, 0));
-                source = PromptForPackage();
-                if (source == null) throw new OperationCanceledException();
-            }
+            PackageSource source = await Task.Run(() => PackageSource.Discover(cancellation.Token));
             Display(new Update("選用套件：" + source.Name, -1));
             string package = await Task.Run(() => PackageManager.PrepareAsync(downloads, source, updates, cancellation.Token));
             cancellation.Token.ThrowIfCancellationRequested();
@@ -222,51 +210,12 @@ internal sealed class LauncherForm : Form
         }
     }
 
-    private PackageSource PromptForPackage()
-    {
-        using (Form dialog = new Form())
-        {
-            dialog.Text = "選擇 Lenovo 官方 ZIP";
-            dialog.Font = Font;
-            dialog.ClientSize = new Size(600, 208);
-            dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
-            dialog.StartPosition = FormStartPosition.CenterParent;
-            dialog.MinimizeBox = false;
-            dialog.MaximizeBox = false;
-            var instructions = new Label { Text = "請開啟 Lenovo 官網，複製版本項目的 ZIP 連結，再貼到下方。", Location = new Point(20, 18), Size = new Size(560, 28) };
-            var link = new LinkLabel { Text = "開啟 Lenovo 官方版本頁面", Location = new Point(20, 52), AutoSize = true };
-            link.LinkClicked += delegate
-            {
-                try { Process.Start(new ProcessStartInfo(PackageSource.PageUrl) { UseShellExecute = true }); }
-                catch (Win32Exception ex) { MessageBox.Show(dialog, PackageSource.PageUrl + Environment.NewLine + ex.Message, dialog.Text); }
-            };
-            var input = new TextBox { Location = new Point(20, 84), Width = 560, AccessibleName = "Lenovo 官方 ZIP 連結" };
-            var error = new Label { Location = new Point(20, 116), Size = new Size(560, 46), ForeColor = Color.DarkRed };
-            var accept = new Button { Text = "繼續", Location = new Point(384, 164), Size = new Size(92, 32) };
-            var cancel = new Button { Text = "取消", Location = new Point(488, 164), Size = new Size(92, 32), DialogResult = DialogResult.Cancel };
-            PackageSource selected = null;
-            accept.Click += delegate
-            {
-                if (!PackageSource.TryParse(input.Text.Trim(), out selected))
-                {
-                    error.Text = "請貼上 download.lenovo.com 的 Commercial Vantage 官方 ZIP 連結。";
-                    input.Focus();
-                    return;
-                }
-                dialog.DialogResult = DialogResult.OK;
-            };
-            dialog.AcceptButton = accept;
-            dialog.CancelButton = cancel;
-            dialog.Controls.AddRange(new Control[] { instructions, link, input, error, accept, cancel });
-            dialog.ActiveControl = input;
-            return dialog.ShowDialog(this) == DialogResult.OK ? selected : null;
-        }
-    }
 }
 
 internal sealed class PackageSource
 {
     public const string PageUrl = "https://support.lenovo.com/us/en/solutions/hf003321";
+    private const string PcSupportPageUrl = "https://pcsupport.lenovo.com/us/en/solutions/hf003321";
     private const string PackagePath = "/pccbbs/thinkvantage_en/metroapps/Vantage/";
     private const string FilePattern = @"(?<name>LenovoCommercialVantage_(?<version>\d+\.\d+\.\d+\.\d+)\.(?<build>\d{14}))\.zip";
     public Uri Url { get; private set; }
@@ -307,12 +256,45 @@ internal sealed class PackageSource
     public static PackageSource Discover(CancellationToken token)
     {
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(PageUrl);
+        try { return ReadArticle(new Uri(PageUrl), token); }
+        catch (Exception ex)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!IsLookupFailure(ex)) throw;
+        }
+
+        // Lenovo PC Support serves the same HF003321 article and its referenced content.
+        try { return ReadArticle(new Uri(PcSupportPageUrl), token); }
+        catch (Exception ex)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!IsLookupFailure(ex)) throw;
+            throw new IOException("無法從 Lenovo 確認最新套件。請稍後重試。" + Environment.NewLine + ex.Message, ex);
+        }
+    }
+
+    private static bool IsLookupFailure(Exception ex)
+    {
+        return ex is WebException || ex is IOException || ex is InvalidDataException;
+    }
+
+    private static PackageSource ReadArticle(Uri article, CancellationToken token)
+    {
+        string html = ReadText(article, token);
+        // The article changes this filename when Lenovo publishes a new revision.
+        Match feed = Regex.Match(html, @"\bsrc\s*=\s*['""](?<path>/us/en/api/v4/contents/cdn/hf003321_\d+\.js)['""]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return FindLatest(feed.Success ? ReadText(new Uri(article, feed.Groups["path"].Value), token) : html);
+    }
+
+    private static string ReadText(Uri address, CancellationToken token)
+    {
+        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(address);
         request.AllowAutoRedirect = false;
         request.Timeout = 15000;
         request.ReadWriteTimeout = 15000;
         request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-        request.UserAgent = "CommercialVantageLauncher/1.1";
+        request.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.Reload);
+        request.UserAgent = "CommercialVantageLauncher/1.2";
         if (request.Proxy != null) request.Proxy.Credentials = CredentialCache.DefaultNetworkCredentials;
         using (token.Register(request.Abort))
         using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
@@ -329,7 +311,7 @@ internal sealed class PackageSource
                     html.Append(buffer, 0, read);
                     if (html.Length > 8 * 1024 * 1024) throw new InvalidDataException("官方頁面超出可讀取的大小。");
                 }
-                return FindLatest(html.ToString());
+                return html.ToString();
             }
         }
     }

@@ -22,5 +22,5 @@ An app activation request does not itself prove the app's UI opened successfully
 without changing the successful installation result. Reboot-required codes 3010/1641 defer opening
 until after restart. Installer failures do not launch the app.
 
-The C# launcher provides the same install and app activation flow with a graphical ZIP URL prompt.
+The C# launcher follows the official article's content file and can use the Lenovo PC Support copy of HF003321.
 The batch file remains a fixed-version tool.

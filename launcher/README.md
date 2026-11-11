@@ -3,9 +3,11 @@
 Standalone C# / .NET Framework 4.6.2+ Windows Forms launcher for Windows 10 and 11.
 It uses the current user's Windows Downloads known folder, including redirected folders.
 
-Double-clicking `CommercialVantageSetup.exe` looks for the newest enterprise ZIP linked
-on Lenovo HF003321. If the page cannot be read, the launcher asks for an official ZIP
-URL copied from that page. It reuses a complete package or cached ZIP for the selected build.
+Double-clicking `CommercialVantageSetup.exe` reads Lenovo HF003321 and follows its current
+article content file to find the newest enterprise ZIP. If the primary URL cannot be read,
+the launcher reads Lenovo PC Support's copy of HF003321. It shows lookup errors in the main
+window and stops if both official sources fail. It reuses a complete package or cached ZIP
+for the selected build.
 It extracts in a unique staging folder, checks the required files and the installer's
 trusted Lenovo Authenticode signature, preserves an incomplete prior folder as a backup,
 then requests elevation for `VantageInstaller.exe Install -Vantage` with the package as
