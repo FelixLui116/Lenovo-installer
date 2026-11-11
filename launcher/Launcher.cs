@@ -433,7 +433,8 @@ internal static class PackageManager
             finally { if (File.Exists(partial)) File.Delete(partial); }
         }
         else progress.Report(new Update("使用已下載的 ZIP，無需重複下載。", 100));
-        string stage = Inside(downloads, ".CommercialVantage-prepare-" + Guid.NewGuid().ToString("N"));
+        const string stagePrefix = ".cv-";
+        string stage = Inside(downloads, stagePrefix + Guid.NewGuid().ToString("N").Substring(0, 16));
         Directory.CreateDirectory(stage);
         bool installed = false;
         try
@@ -460,7 +461,7 @@ internal static class PackageManager
         {
             // Delete only the unique staging directory created by this operation.
             string expectedStage = Inside(downloads, Path.GetFileName(stage));
-            if (!installed && stage == expectedStage && Path.GetFileName(stage).StartsWith(".CommercialVantage-prepare-", StringComparison.Ordinal) && Directory.Exists(stage))
+            if (!installed && stage == expectedStage && Path.GetFileName(stage).StartsWith(stagePrefix, StringComparison.Ordinal) && Directory.Exists(stage))
                 Directory.Delete(stage, true);
         }
     }
