@@ -1,47 +1,47 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="下載 Windows 安裝啟動器或 PowerShell 腳本。安裝成功後自動開啟 Lenovo Commercial Vantage。">
-<title>Commercial Vantage 安裝工具</title>
+<meta name="description" content="Download the Windows launcher or PowerShell script to install Lenovo Commercial Vantage and open it automatically after installation.">
+<title>Lenovo Commercial Vantage Installer</title>
 <style>
 :root{font-family:"Segoe UI","Microsoft JhengHei",sans-serif;color:#172033;background:#f3f5f8;font-synthesis:none}*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:64px auto;padding:0 24px}.tag{font-size:13px;font-weight:700;letter-spacing:.12em;color:#a41523}.card{background:white;border:1px solid #e2e6ec;border-radius:20px;padding:40px;box-shadow:0 12px 40px #17203308}h1{font-size:clamp(28px,5vw,40px);line-height:1.2;letter-spacing:-.03em;margin:15px 0}p{line-height:1.8;color:#526075}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}.btn{display:inline-block;background:#b61d2b;color:white;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:650}.secondary{background:#eef1f5;color:#29384e}.btn:hover{filter:brightness(.94)}.btn:focus-visible{outline:3px solid #3364df;outline-offset:4px}h2{font-size:19px;margin-top:32px}ol{padding-left:24px;color:#37455a}li{line-height:1.8;margin:12px 0}code{font-family:Consolas,monospace;overflow-wrap:anywhere;background:#f1f3f7;padding:3px 6px;border-radius:5px;font-size:.88em}pre{background:#172033;color:#e4eaf5;padding:20px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}pre code{background:none;padding:0}.note{font-size:14px;border-top:1px solid #e2e6ec;padding-top:18px}.foot{font-size:12px;color:#748094;margin-top:20px}@media(max-width:600px){main{margin:28px auto;padding:0 16px}.card{padding:25px}.btn{width:100%;text-align:center}}
 </style>
 </head>
 <body><main>
 <div class="card">
-<h1>安裝完成，<br>自動開啟 Commercial Vantage</h1>
-<p>按兩下 Windows 啟動器，即可取得 Lenovo 官方頁面目前提供的套件，下載、解壓縮並安裝 Commercial Vantage、Vantage Service 與 Add-ins。</p>
+<h1>Install Lenovo Commercial Vantage</h1>
+<p>Double-click the Windows launcher to find the latest package listed by Lenovo. The launcher downloads and extracts the package, then installs Commercial Vantage, Vantage Service, and the add-ins.</p>
 <div class="actions">
-<a class="btn" href="./CommercialVantageSetup.exe" download="CommercialVantageSetup.exe">下載 .exe 啟動器</a>
-<a class="btn secondary" href="./Commercial_Vantage_EXE.zip" download="Commercial_Vantage_EXE.zip">下載啟動器 ZIP</a>
+<a class="btn" href="./CommercialVantageSetup.exe" download="CommercialVantageSetup.exe">Download EXE launcher</a>
+<a class="btn secondary" href="./Commercial_Vantage_EXE.zip" download="Commercial_Vantage_EXE.zip">Download launcher ZIP</a>
 </div>
 <ol>
-<li>按兩下 <code>CommercialVantageSetup.exe</code>。使用 ZIP 時，請先解壓縮。</li>
-<li>啟動器會自動讀取 <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo 官方版本頁面</a>。若主要網址無法讀取，會查詢 Lenovo PC Support 的同一篇文章。</li>
-<li>等待啟動器準備套件、驗證 Lenovo 安裝程式簽章，再同意 Windows 管理員權限提示。</li>
-<li>安裝成功後，啟動器會開啟 Commercial Vantage。若需要重新啟動，請重啟後從「開始」開啟 App。</li>
+<li>Double-click <code>CommercialVantageSetup.exe</code>. If you downloaded the ZIP, extract it first.</li>
+<li>The launcher reads Lenovo’s official download page. If the main URL is unavailable, it checks the same article on Lenovo PC Support. <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo download page</a></li>
+<li>Wait for the launcher to prepare the package and verify the Lenovo installer’s signature. Approve the Windows administrator prompt to start installation.</li>
+<li>The launcher opens Commercial Vantage after a successful installation. If Windows needs to restart, open the app from Start after restarting.</li>
 </ol>
-<p class="note">若 Lenovo 的兩個官方網址都無法提供版本資訊，啟動器會在主視窗顯示原因並停止。適用於 Windows 10／11，使用 .NET Framework 4.6.2 或以上版本。啟動器尚未簽署，公司電腦請依 IT 核准流程使用。</p>
-<h2>PowerShell 安裝腳本</h2>
-<p><a href="./Install_Commercial_Vantage.ps1" download>下載 PowerShell 腳本</a> · <a href="./Commercial_Vantage_PowerShell.zip" download>下載腳本 ZIP</a></p>
+<p class="note">If both Lenovo URLs fail to provide version information, the launcher shows the error in its main window and stops. It requires Windows 10 or 11 and .NET Framework 4.6.2 or later. The launcher is unsigned. Follow your IT approval process on company computers.</p>
+<h2>PowerShell installation script</h2>
+<p><a href="./Install_Commercial_Vantage.ps1" download>Download PowerShell script</a> · <a href="./Commercial_Vantage_PowerShell.zip" download>Download script ZIP</a></p>
 <ol>
-<li>下載腳本並依公司政策完成 IT 審核／簽署；如使用 ZIP，請先解壓縮。</li>
-<li>在腳本所在資料夾開啟一般權限的 Windows PowerShell 5.1，執行下方指令。腳本會先讀取官方頁面的套件連結，並依該連結準備套件。</li>
-<li>等待下載、解壓縮及 Lenovo 安裝程式簽章檢查完成。在 Windows 系統管理員權限提示中選擇「是」。</li>
-<li>安裝回傳成功後，腳本會自動開啟 Commercial Vantage。如安裝要求重新啟動，請重新啟動後從「開始」開啟 App。</li>
+<li>Download the script and follow your company’s review and signing policy. If you downloaded the ZIP, extract it first.</li>
+<li>Open Windows PowerShell 5.1 as a standard user in the script folder and run the command below. The script reads the official page for the package link and prepares the package.</li>
+<li>Wait for the download, extraction, and Lenovo installer signature check to finish. Select <strong>Yes</strong> at the Windows administrator prompt.</li>
+<li>The script opens Commercial Vantage after a successful installation. If Windows needs to restart, open the app from Start after restarting.</li>
 </ol>
 <pre><code>.\Install_Commercial_Vantage.ps1</code></pre>
-<h2>官方頁面無法自動讀取時</h2>
-<p>Lenovo 官方站可能對腳本回傳 Access Denied，或只提供需要瀏覽器載入的內容。此時腳本會停止，不會自動改用舊版。請在 <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo 官方版本頁面</a>複製當時的 ZIP 連結，再執行：</p>
-<pre><code>.\Install_Commercial_Vantage.ps1 -PackageUrl '貼上官方 ZIP 連結'</code></pre>
-<p>手動提供連結時，腳本會明確提示「未自動確認最新版」。只接受 <code>download.lenovo.com</code> 上符合 Commercial Vantage 命名的 HTTPS ZIP。套件會保存在目前使用者的「下載」資料夾。</p>
-<h2>只檢查，不安裝</h2>
+<h2>If PowerShell cannot read the official page</h2>
+<p>Lenovo may return an Access Denied error or serve content that requires a browser. The script stops if it cannot confirm the current version. To continue, copy the current ZIP link from Lenovo’s download page and run the command below. <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo download page</a></p>
+<pre><code>.\Install_Commercial_Vantage.ps1 -PackageUrl 'PASTE_OFFICIAL_ZIP_URL_HERE'</code></pre>
+<p>When you supply a link, the script reports that it could not confirm the latest version automatically. It accepts HTTPS ZIP links for Commercial Vantage from <code>download.lenovo.com</code> and saves the package in your Downloads folder.</p>
+<h2>Check the package or app</h2>
 <pre><code>.\Install_Commercial_Vantage.ps1 -CheckOnly
 .\Install_Commercial_Vantage.ps1 -CheckApp</code></pre>
-<p class="note">腳本尚未簽署程式碼簽章。PowerShell 仍受公司安全政策及掃描機制管理；如執行受到限制，請交由 IT 核准／簽署。安裝器仍使用官方指令 <code>VantageInstaller.exe Install -Vantage</code>，需要管理員權限。App 若未能自動開啟，腳本會提示從「開始」手動開啟。</p>
-<details class="note"><summary>固定版本批次檔</summary><p><a href="./Install_Commercial_Vantage.bat" download>下載 .bat</a> · <a href="./Commercial_Vantage_Batch.zip" download>下載批次檔 ZIP</a></p></details>
-<p><a href="./SHA256SUMS.txt">檔案 SHA-256 校驗碼</a></p>
-<p class="foot">這是自訂安裝輔助頁面，並非 Lenovo 官方網站。</p>
+<p class="note">The script is unsigned. If company policy blocks PowerShell scripts, ask IT to approve or sign it. The official command <code>VantageInstaller.exe Install -Vantage</code> requires administrator privileges. If the app does not open automatically, the script prompts you to open it from Start.</p>
+<details class="note"><summary>Batch file for a fixed version</summary><p><a href="./Install_Commercial_Vantage.bat" download>Download batch file</a> · <a href="./Commercial_Vantage_Batch.zip" download>Download batch ZIP</a></p></details>
+<p><a href="./SHA256SUMS.txt">SHA-256 file checksums</a></p>
+<p class="foot">This independent download page links to Lenovo’s official software package.</p>
 </div></main></body></html>
