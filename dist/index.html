@@ -21,7 +21,7 @@
 <li>Double-click <code>CommercialVantageSetup.exe</code>. If you downloaded the ZIP, extract it first.</li>
 <li>The launcher reads Lenovo’s official download page. If the main URL is unavailable, it checks the same article on Lenovo PC Support. <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo download page</a></li>
 <li>Wait for the launcher to prepare the package and verify the Lenovo installer’s signature. Approve the Windows administrator prompt to start installation.</li>
-<li>The launcher opens Commercial Vantage after a successful installation. If Windows needs to restart, open the app from Start after restarting.</li>
+<li>After installation, the launcher waits for Lenovo’s background installer to finish and for Vantage Service to remain running for 10 seconds before opening Commercial Vantage. If initialization takes longer than three minutes, it shows a status message. If Windows needs to restart, open the app from Start after restarting.</li>
 </ol>
 <p class="note">If both Lenovo URLs fail to provide version information, the launcher shows the error in its main window and stops. It requires Windows 10 or 11 and .NET Framework 4.6.2 or later. The launcher is unsigned. Follow your IT approval process on company computers.</p>
 <h2>PowerShell installation script</h2>
