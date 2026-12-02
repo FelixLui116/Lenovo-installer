@@ -11,9 +11,7 @@ for the selected build.
 It extracts in a unique staging folder, checks the required files and the installer's
 trusted Lenovo Authenticode signature, preserves an incomplete prior folder as a backup,
 then requests elevation for `VantageInstaller.exe Install -Vantage` with the package as
-its working directory. After exit code 0, the launcher requests app activation for the
-current user and retries briefly if the app is still registering. A restart-required
-result prompts the user to open the app after restarting.
+its working directory. The launcher displays the installer result and any restart requirement.
 The launcher itself is unsigned; enterprise distribution may require approved code signing.
 It does not bypass execution restrictions, web filtering, certificate validation or UAC.
 

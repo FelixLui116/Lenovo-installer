@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Download the Windows launcher or PowerShell script to install Lenovo Commercial Vantage and open it automatically after installation.">
+<meta name="description" content="Download the Windows launcher or PowerShell script to install Lenovo Commercial Vantage, Vantage Service, and add-ins.">
 <title>Lenovo Commercial Vantage Installer</title>
 <style>
 :root{font-family:"Segoe UI","Microsoft JhengHei",sans-serif;color:#172033;background:#f3f5f8;font-synthesis:none}*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:64px auto;padding:0 24px}.tag{font-size:13px;font-weight:700;letter-spacing:.12em;color:#a41523}.card{background:white;border:1px solid #e2e6ec;border-radius:20px;padding:40px;box-shadow:0 12px 40px #17203308}h1{font-size:clamp(28px,5vw,40px);line-height:1.2;letter-spacing:-.03em;margin:15px 0}p{line-height:1.8;color:#526075}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}.btn{display:inline-block;background:#b61d2b;color:white;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:650}.secondary{background:#eef1f5;color:#29384e}.btn:hover{filter:brightness(.94)}.btn:focus-visible{outline:3px solid #3364df;outline-offset:4px}h2{font-size:19px;margin-top:32px}ol{padding-left:24px;color:#37455a}li{line-height:1.8;margin:12px 0}code{font-family:Consolas,monospace;overflow-wrap:anywhere;background:#f1f3f7;padding:3px 6px;border-radius:5px;font-size:.88em}pre{background:#172033;color:#e4eaf5;padding:20px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}pre code{background:none;padding:0}.note{font-size:14px;border-top:1px solid #e2e6ec;padding-top:18px}.foot{font-size:12px;color:#748094;margin-top:20px}@media(max-width:600px){main{margin:28px auto;padding:0 16px}.card{padding:25px}.btn{width:100%;text-align:center}}
@@ -21,7 +21,7 @@
 <li>Double-click <code>CommercialVantageSetup.exe</code>. If you downloaded the ZIP, extract it first.</li>
 <li>The launcher reads Lenovo’s official download page. If the main URL is unavailable, it checks the same article on Lenovo PC Support. <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo download page</a></li>
 <li>Wait for the launcher to prepare the package and verify the Lenovo installer’s signature. Approve the Windows administrator prompt to start installation.</li>
-<li>After installation, the launcher waits for Lenovo’s background installer to finish and for Vantage Service to remain running for 10 seconds before opening Commercial Vantage. If initialization takes longer than three minutes, it shows a status message. If Windows needs to restart, open the app from Start after restarting.</li>
+<li>Wait for the installation result in the launcher. Follow the result message if Windows needs to restart.</li>
 </ol>
 <p class="note">If both Lenovo URLs fail to provide version information, the launcher shows the error in its main window and stops. It requires Windows 10 or 11 and .NET Framework 4.6.2 or later. The launcher is unsigned. Follow your IT approval process on company computers.</p>
 <h2>PowerShell installation script</h2>
@@ -30,7 +30,7 @@
 <li>Download the script and follow your company’s review and signing policy. If you downloaded the ZIP, extract it first.</li>
 <li>Open Windows PowerShell 5.1 as a standard user in the script folder and run the command below. The script reads the official page for the package link and prepares the package.</li>
 <li>Wait for the download, extraction, and Lenovo installer signature check to finish. Select <strong>Yes</strong> at the Windows administrator prompt.</li>
-<li>The script opens Commercial Vantage after a successful installation. If Windows needs to restart, open the app from Start after restarting.</li>
+<li>Wait for the installation result in PowerShell. Follow the result message if Windows needs to restart.</li>
 </ol>
 <pre><code>.\Install_Commercial_Vantage.ps1</code></pre>
 <h2>If PowerShell cannot read the official page</h2>
@@ -40,7 +40,7 @@
 <h2>Check the package or app</h2>
 <pre><code>.\Install_Commercial_Vantage.ps1 -CheckOnly
 .\Install_Commercial_Vantage.ps1 -CheckApp</code></pre>
-<p class="note">The script is unsigned. If company policy blocks PowerShell scripts, ask IT to approve or sign it. The official command <code>VantageInstaller.exe Install -Vantage</code> requires administrator privileges. If the app does not open automatically, the script prompts you to open it from Start.</p>
+<p class="note">The script is unsigned. If company policy blocks PowerShell scripts, ask IT to approve or sign it. The official command <code>VantageInstaller.exe Install -Vantage</code> requires administrator privileges.</p>
 <details class="note"><summary>Batch file for a fixed version</summary><p><a href="./Install_Commercial_Vantage.bat" download>Download batch file</a> · <a href="./Commercial_Vantage_Batch.zip" download>Download batch ZIP</a></p></details>
 <p><a href="./SHA256SUMS.txt">SHA-256 file checksums</a></p>
 <p class="foot">This independent download page links to Lenovo’s official software package.</p>

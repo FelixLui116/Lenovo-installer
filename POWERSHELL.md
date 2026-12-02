@@ -15,12 +15,8 @@ reported as not having confirmed the latest version. `-CheckOnly` only resolves 
 `-PrepareOnly` prepares and validates without installing or launching; `-CheckApp` only resolves
 the currently registered app ID. These checks do not install or launch the app.
 
-The official installer is checked for a valid Lenovo Authenticode signature. After exit code 0,
-the script resolves Commercial Vantage by its package identity for the current user and requests
-activation via Explorer's AppsFolder namespace. Registration is retried for up to 28 seconds.
-An app activation request does not itself prove the app's UI opened successfully. Failures warn
-without changing the successful installation result. Reboot-required codes 3010/1641 defer opening
-until after restart. Installer failures do not launch the app.
+The official installer is checked for a valid Lenovo Authenticode signature. The script displays
+the installer result and reports restart-required codes 3010/1641.
 
 The C# launcher follows the official article's content file and can use the Lenovo PC Support copy of HF003321.
 The batch file remains a fixed-version tool.

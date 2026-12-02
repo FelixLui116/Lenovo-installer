@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 Run in a normal Windows PowerShell session. Only Lenovo's installer requests UAC.
-Default: discover the package currently linked on Lenovo HF003321, prepare, install, open app.
+Default: discover the package currently linked on Lenovo HF003321, prepare and install.
 If Lenovo denies automated page access, stop and request a manually copied official ZIP URL.
 No execution policies, security controls, or certificate validation settings are changed.
 #>
@@ -92,19 +92,6 @@ function Get-CommercialVantageAppId {
     return $null
 }
 
-function Open-CommercialVantage {
-    for ($attempt = 0; $attempt -lt 15; $attempt++) {
-        $appId = Get-CommercialVantageAppId
-        if ($appId) {
-            Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList "shell:AppsFolder\$appId" | Out-Null
-            Write-Host 'Commercial Vantage launch requested for the current user.'
-            return
-        }
-        if ($attempt -lt 14) { Start-Sleep -Seconds 2 }
-    }
-    throw 'Commercial Vantage is not registered for the current user. Open it from Start after signing in again or restarting Windows.'
-}
-
 try {
     if ($CheckApp) {
         $appId = Get-CommercialVantageAppId
@@ -175,9 +162,7 @@ try {
     Write-Host 'Accept the Windows administrator prompt to install Commercial Vantage.'
     $installer = Start-Process -FilePath (Get-PackagePath $target 'VantageInstaller.exe') -ArgumentList 'Install -Vantage' -WorkingDirectory $target -Verb RunAs -Wait -PassThru
     if ($installer.ExitCode -eq 0) {
-        Write-Host 'Installation completed successfully. Opening Commercial Vantage...'
-        try { Open-CommercialVantage }
-        catch { Write-Warning "Installation completed, but the app could not be opened automatically: $($_.Exception.Message)" }
+        Write-Host 'Installation completed successfully.'
     } elseif ($installer.ExitCode -in @(3010,1641)) {
         Write-Warning "Installation completed; Windows restart required (code $($installer.ExitCode)). Open Commercial Vantage after restarting."
     } else { throw "Lenovo installer returned exit code $($installer.ExitCode). The app was not opened." }

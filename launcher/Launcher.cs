@@ -9,7 +9,6 @@ using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
-using System.ServiceProcess;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,8 +17,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Commercial Vantage 安裝啟動器")]
 [assembly: AssemblyDescription("Downloads the official Lenovo package and runs Install -Vantage.")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
 
 internal static class Program
@@ -177,27 +176,7 @@ internal sealed class LauncherForm : Form
                 await Task.Run(() => process.WaitForExit());
                 code = process.ExitCode;
             }
-            if (code == 0)
-            {
-                Display(new Update("安裝完成，正在等待 Lenovo 背景安裝及服務初始化…", -1));
-                try { await CommercialVantageApp.WaitForInstallationAsync(updates); }
-                catch (System.TimeoutException ex)
-                {
-                    Display(new Update(ex.Message, 100));
-                    return;
-                }
-                Display(new Update("Lenovo 服務已穩定執行，正在開啟 Commercial Vantage…", 100));
-                try
-                {
-                    await CommercialVantageApp.OpenAsync();
-                    Display(new Update("已開啟 Commercial Vantage。", 100));
-                }
-                catch (COMException ex)
-                {
-                    Display(new Update("安裝完成。請從「開始」開啟 Commercial Vantage。", 100));
-                    history.AppendText("App 啟動代碼：0x" + ex.ErrorCode.ToString("X8") + Environment.NewLine);
-                }
-            }
+            if (code == 0) Display(new Update("安裝完成。", 100));
             else if (code == 3010 || code == 1641) Display(new Update("安裝完成。請重新啟動 Windows 後開啟 App。", 100));
             else throw new IOException("Lenovo 安裝程式回傳代碼 " + code + "。請查看安裝視窗及記錄。");
         }
@@ -322,68 +301,6 @@ internal sealed class PackageSource
                 return html.ToString();
             }
         }
-    }
-}
-
-internal static class CommercialVantageApp
-{
-    private const string AppId = "E046963F.LenovoSettingsforEnterprise_k1h2ywk1493x8!App";
-
-    public static async Task WaitForInstallationAsync(IProgress<Update> progress)
-    {
-        var elapsed = Stopwatch.StartNew();
-        var stable = new Stopwatch();
-        int session = Process.GetCurrentProcess().SessionId;
-        while (elapsed.Elapsed < TimeSpan.FromMinutes(3))
-        {
-            bool helperRunning = false;
-            foreach (Process helper in Process.GetProcessesByName("Lenovo.Vantage.InstallerHelper"))
-            {
-                using (helper)
-                {
-                    try { if (helper.SessionId == session && !helper.HasExited) helperRunning = true; }
-                    catch (InvalidOperationException) { }
-                }
-            }
-            bool serviceRunning = false;
-            using (var service = new ServiceController("VantageService"))
-            {
-                try { serviceRunning = service.Status == ServiceControllerStatus.Running; }
-                catch (InvalidOperationException) { } // Service registration can lag behind installer exit.
-            }
-            if (helperRunning || !serviceRunning) stable.Reset();
-            else if (!stable.IsRunning) stable.Start();
-            if (stable.Elapsed >= TimeSpan.FromSeconds(10)) return;
-            progress.Report(new Update(helperRunning ? "正在等待 Lenovo 背景安裝完成…" : "正在等待 Vantage Service 初始化…", -1));
-            await Task.Delay(1000);
-        }
-        throw new System.TimeoutException("安裝程式已結束，Lenovo 背景元件仍未就緒。請稍後從「開始」開啟 Vantage，並查看記錄檔。");
-    }
-
-    [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IApplicationActivationManager
-    {
-        [PreserveSig]
-        int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
-            [MarshalAs(UnmanagedType.LPWStr)] string arguments, uint options, out uint processId);
-    }
-
-    public static async Task OpenAsync()
-    {
-        Type type = Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C"), true);
-        var manager = (IApplicationActivationManager)Activator.CreateInstance(type);
-        try
-        {
-            for (int attempt = 0; ; attempt++)
-            {
-                uint processId;
-                int result = manager.ActivateApplication(AppId, null, 2, out processId);
-                if (result >= 0) return;
-                if (attempt == 7) throw new COMException("無法開啟 Commercial Vantage。", result);
-                await Task.Delay(2000);
-            }
-        }
-        finally { Marshal.ReleaseComObject(manager); }
     }
 }
 
