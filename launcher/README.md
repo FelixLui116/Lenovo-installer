@@ -3,11 +3,12 @@
 Standalone C# / .NET Framework 4.6.2+ Windows Forms launcher for Windows 10 and 11.
 It uses the current user's Windows Downloads known folder, including redirected folders.
 
-Double-clicking `CommercialVantageSetup.exe` reads Lenovo HF003321 and follows its current
-article content file to find the newest enterprise ZIP. If the primary URL cannot be read,
-the launcher reads Lenovo PC Support's copy of HF003321. It shows lookup errors in the main
-window and stops if both official sources fail. It reuses a complete package or cached ZIP
-for the selected build.
+Version 1.5 reads the rendered HF003321 page with Microsoft Edge WebView2 Runtime.
+The runtime must be installed on the target computer. The SDK assemblies and x86/x64
+loaders from Microsoft.Web.WebView2 1.0.4370.26 are embedded in the EXE with their license.
+It uses a dedicated browser profile under LocalAppData/CommercialVantageLauncher and
+disables the page cache for each lookup. It selects the highest version/build from the
+official page's ZIP links, then reuses or downloads that specific package.
 It extracts in a unique staging folder, checks the required files and the installer's
 trusted Lenovo Authenticode signature, preserves an incomplete prior folder as a backup,
 then requests elevation for `VantageInstaller.exe Install -Vantage` with the package as
@@ -24,6 +25,7 @@ Developer checks (none starts installation):
 - `CommercialVantageSetup.exe --check <absolute-report-path>` validates the original test package and Lenovo signature.
 - `CommercialVantageSetup.exe --self-test <absolute-report-path>` checks URL selection, ZIP extraction, cancellation and validation failures. If the original test ZIP is in Downloads, it also extracts and validates that archive in a temporary folder beside the report.
 - `CommercialVantageSetup.exe --preview <absolute-png-path>` renders a sample progress window.
+- `CommercialVantageSetup.exe --resolve-only <absolute-report-path>` reads the live Lenovo page and records its selected ZIP URL.
 
 Download failures, denied elevation and installer failures appear in the window.
 Normal runs save a dated `CommercialVantage-*.log` in Downloads.

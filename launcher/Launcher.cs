@@ -17,8 +17,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Commercial Vantage 安裝啟動器")]
 [assembly: AssemblyDescription("Downloads the official Lenovo package and runs Install -Vantage.")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
 
 internal static class Program
@@ -28,10 +28,16 @@ internal static class Program
     {
         AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
         AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
+        BrowserDependencies.Initialize();
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         try
         {
+            if (args.Length == 2 && args[0] == "--resolve-only")
+            {
+                Application.Run(new ResolutionCheck(args[1]));
+                return File.ReadAllText(args[1]).StartsWith("https://download.lenovo.com/") ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--self-test")
                 return LauncherChecks.Run(args[1]);
             if (args.Length == 2 && args[0] == "--check")
@@ -93,7 +99,7 @@ internal sealed class LauncherForm : Form
 
     public LauncherForm(bool preview)
     {
-        Text = "Commercial Vantage 安裝啟動器";
+        Text = "Commercial Vantage Installer 1.5";
         Font = new Font("Microsoft JhengHei UI", 10F);
         ClientSize = new Size(660, 455);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -157,7 +163,7 @@ internal sealed class LauncherForm : Form
             logPath = Path.Combine(downloads, "CommercialVantage-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
             IProgress<Update> updates = new Progress<Update>(Display);
             Display(new Update("正在查詢 Lenovo 官方版本…", -1));
-            PackageSource source = await Task.Run(() => PackageSource.Discover(cancellation.Token));
+            PackageSource source = await BrowserReader.ReadAsync(this, cancellation.Token);
             Display(new Update("選用套件：" + source.Name, -1));
             string package = await Task.Run(() => PackageManager.PrepareAsync(downloads, source, updates, cancellation.Token));
             cancellation.Token.ThrowIfCancellationRequested();
@@ -240,68 +246,7 @@ internal sealed class PackageSource
         return latest;
     }
 
-    public static PackageSource Discover(CancellationToken token)
-    {
-        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        try { return ReadArticle(new Uri(PageUrl), token); }
-        catch (Exception ex)
-        {
-            token.ThrowIfCancellationRequested();
-            if (!IsLookupFailure(ex)) throw;
-        }
 
-        // Lenovo PC Support serves the same HF003321 article and its referenced content.
-        try { return ReadArticle(new Uri(PcSupportPageUrl), token); }
-        catch (Exception ex)
-        {
-            token.ThrowIfCancellationRequested();
-            if (!IsLookupFailure(ex)) throw;
-            throw new IOException("無法從 Lenovo 確認最新套件。請稍後重試。" + Environment.NewLine + ex.Message, ex);
-        }
-    }
-
-    private static bool IsLookupFailure(Exception ex)
-    {
-        return ex is WebException || ex is IOException || ex is InvalidDataException;
-    }
-
-    private static PackageSource ReadArticle(Uri article, CancellationToken token)
-    {
-        string html = ReadText(article, token);
-        // The article changes this filename when Lenovo publishes a new revision.
-        Match feed = Regex.Match(html, @"\bsrc\s*=\s*['""](?<path>/us/en/api/v4/contents/cdn/hf003321_\d+\.js)['""]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        return FindLatest(feed.Success ? ReadText(new Uri(article, feed.Groups["path"].Value), token) : html);
-    }
-
-    private static string ReadText(Uri address, CancellationToken token)
-    {
-        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(address);
-        request.AllowAutoRedirect = false;
-        request.Timeout = 15000;
-        request.ReadWriteTimeout = 15000;
-        request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-        request.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.Reload);
-        request.UserAgent = "CommercialVantageLauncher/1.2";
-        if (request.Proxy != null) request.Proxy.Credentials = CredentialCache.DefaultNetworkCredentials;
-        using (token.Register(request.Abort))
-        using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-        {
-            if (response.StatusCode != HttpStatusCode.OK) throw new IOException("官方頁面回傳 HTTP " + (int)response.StatusCode + "。");
-            using (StreamReader reader = new StreamReader(response.GetResponseStream()))
-            {
-                var html = new System.Text.StringBuilder();
-                var buffer = new char[8192];
-                int read;
-                while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
-                {
-                    token.ThrowIfCancellationRequested();
-                    html.Append(buffer, 0, read);
-                    if (html.Length > 8 * 1024 * 1024) throw new InvalidDataException("官方頁面超出可讀取的大小。");
-                }
-                return html.ToString();
-            }
-        }
-    }
 }
 
 internal static class PackageManager

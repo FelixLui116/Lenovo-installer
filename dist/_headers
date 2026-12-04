@@ -6,10 +6,12 @@
   Content-Type: application/zip
   Content-Disposition: attachment; filename="Commercial_Vantage_Batch.zip"
 /CommercialVantageSetup.exe
+  Cache-Control: no-store
   Content-Type: application/octet-stream
   Content-Disposition: attachment; filename="CommercialVantageSetup.exe"
   X-Content-Type-Options: nosniff
 /Commercial_Vantage_EXE.zip
+  Cache-Control: no-store
   Content-Type: application/zip
   Content-Disposition: attachment; filename="Commercial_Vantage_EXE.zip"
 /SHA256SUMS.txt

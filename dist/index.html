@@ -19,11 +19,11 @@
 </div>
 <ol>
 <li>Double-click <code>CommercialVantageSetup.exe</code>. If you downloaded the ZIP, extract it first.</li>
-<li>The launcher reads Lenovo’s official download page. If the main URL is unavailable, it checks the same article on Lenovo PC Support. <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo download page</a></li>
+<li>Version 1.5 reads Lenovo’s live download page using the Microsoft Edge WebView2 browser runtime. Each run requests fresh page content and selects the latest listed package. <a href="https://support.lenovo.com/us/en/solutions/hf003321" target="_blank" rel="noopener">Lenovo download page</a></li>
 <li>Wait for the launcher to prepare the package and verify the Lenovo installer’s signature. Approve the Windows administrator prompt to start installation.</li>
 <li>Wait for the installation result in the launcher. Follow the result message if Windows needs to restart.</li>
 </ol>
-<p class="note">If both Lenovo URLs fail to provide version information, the launcher shows the error in its main window and stops. It requires Windows 10 or 11 and .NET Framework 4.6.2 or later. The launcher is unsigned. Follow your IT approval process on company computers.</p>
+<p class="note">Requires Windows 10 or 11, .NET Framework 4.6.2 or later, and Microsoft Edge WebView2 Runtime. If the official page cannot be read, the launcher displays the error in its main window. The launcher is unsigned. Follow your IT approval process on company computers.</p>
 <h2>PowerShell installation script</h2>
 <p><a href="./Install_Commercial_Vantage.ps1" download>Download PowerShell script</a> · <a href="./Commercial_Vantage_PowerShell.zip" download>Download script ZIP</a></p>
 <ol>
